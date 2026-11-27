@@ -1,0 +1,38 @@
+{
+  "name": "shike-watermark",
+  "version": "1.8.1",
+  "description": "Offline photo timestamp watermark editor for macOS Monterey",
+  "author": "fuge1",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "build:mac": "electron-builder --mac --publish never"
+  },
+  "devDependencies": {
+    "electron": "^43.0.0",
+    "electron-builder": "26.0.12"
+  },
+  "build": {
+    "appId": "com.fuge1.shike",
+    "productName": "时刻",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "src/**/*",
+      "desktop/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "minimumSystemVersion": "12.0",
+      "category": "public.app-category.photography",
+      "icon": "build/icon.icns",
+      "identity": null,
+      "target": [
+        "dmg",
+        "zip"
+      ]
+    },
+    "artifactName": "Shike-${version}-macOS12-${arch}.${ext}"
+  }
+}

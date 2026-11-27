@@ -1,0 +1,56 @@
+name: Build macOS 12 compatible app
+on:
+  push:
+    paths: ['src/**', 'desktop/**', 'package.json', '.github/workflows/macos.yml', 'assets/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, arm64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install build dependencies
+        run: npm install --no-audit --no-fund
+      - name: Create Mac icon from existing application icon
+        run: |
+          mkdir -p build/icon.iconset
+          python3 - <<'PY'
+          import struct
+          data=open('src/icon.ico','rb').read()
+          length,offset=struct.unpack_from('<II',data,14)
+          open('build/source.png','wb').write(data[offset:offset+length])
+          PY
+          for size in 16 32 128 256 512; do
+            sips -z "$size" "$size" build/source.png --out "build/icon.iconset/icon_${size}x${size}.png" >/dev/null
+            double=$((size * 2))
+            sips -z "$double" "$double" build/source.png --out "build/icon.iconset/icon_${size}x${size}@2x.png" >/dev/null
+          done
+          iconutil -c icns build/icon.iconset -o build/icon.icns
+      - name: Check JavaScript
+        run: |
+          node --check desktop/main.cjs
+          node --check src/app.js
+          node --check src/studio.js
+      - name: Desktop smoke test on cloud Mac
+        run: ./node_modules/.bin/electron . --smoke-test
+      - name: Build DMG and ZIP
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run build:mac -- --${{ matrix.arch }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Shike-macOS12-${{ matrix.arch }}
+          path: |
+            release/*.dmg
+            release/*.zip
+            smoke-preview.png
+          if-no-files-found: error
+          retention-days: 30
